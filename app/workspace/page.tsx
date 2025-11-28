@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import { useAuth } from "@/lib/auth-context"
 import { Button } from "@/components/ui/button"
 import { CommentInput } from "@/components/workspace/comment-input"
 import { LinkInput } from "@/components/workspace/link-input"
@@ -19,50 +18,34 @@ interface Task {
 
 export default function WorkspacePage() {
   const router = useRouter()
-  const { userId, xHandle, isLoading } = useAuth()
   const { toast } = useToast()
   const [comments, setComments] = useState<string[]>([])
   const [urls, setUrls] = useState<string[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
   const [isGenerating, setIsGenerating] = useState(false)
   const [followOpen, setFollowOpen] = useState(false)
+  
+  const [tutorialOpen, setTutorialOpen] = useState(false)
 
   // Load from localStorage on mount
   useEffect(() => {
-    if (!isLoading && !userId) {
-      router.push("/")
-      return
+    const stored = localStorage.getItem("yapassist_workspace")
+    if (stored) {
+      const { comments: storedComments, urls: storedUrls, tasks: storedTasks } = JSON.parse(stored)
+      setComments(storedComments || [])
+      setUrls(storedUrls || [])
+      setTasks(storedTasks || [])
     }
+  }, [])
 
-    if (userId) {
-      const stored = localStorage.getItem(`yapsweep_workspace_${userId}`)
-      if (stored) {
-        const { comments: storedComments, urls: storedUrls, tasks: storedTasks } = JSON.parse(stored)
-        setComments(storedComments || [])
-        setUrls(storedUrls || [])
-        setTasks(storedTasks || [])
-      }
-      const followFlag = localStorage.getItem("yapsweep_follow_prompt_done")
-      if (!followFlag) {
-        setFollowOpen(true)
-      }
-    }
-  }, [userId, isLoading, router])
+  
 
   // Save to localStorage whenever state changes
   useEffect(() => {
-    if (userId) {
-      localStorage.setItem(`yapsweep_workspace_${userId}`, JSON.stringify({ comments, urls, tasks }))
-    }
-  }, [comments, urls, tasks, userId])
+    localStorage.setItem("yapassist_workspace", JSON.stringify({ comments, urls, tasks }))
+  }, [comments, urls, tasks])
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-muted-foreground">Loading...</p>
-      </div>
-    )
-  }
+  
 
   const handleAddComments = (newComments: string[]) => {
     setComments([...comments, ...newComments])
@@ -89,19 +72,11 @@ export default function WorkspacePage() {
     setTasks(newTasks)
 
     // Log analytics
-    try {
-      await fetch("/api/analytics/log", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId }),
-      })
-    } catch (err) {
-      console.error("Failed to log analytics")
-    }
+    
 
     try {
-      localStorage.setItem("yapsweep_comments", JSON.stringify(comments))
-      localStorage.setItem("yapsweep_links", JSON.stringify(urls))
+      localStorage.setItem("yapassist_comments", JSON.stringify(comments))
+      localStorage.setItem("yapassist_links", JSON.stringify(urls))
     } catch {}
 
     toast({ title: "Tasks generated", description: `${newTasks.length} ready` })
@@ -119,13 +94,11 @@ export default function WorkspacePage() {
       setComments([])
       setUrls([])
       setTasks([])
-      localStorage.removeItem(`yapsweep_workspace_${userId}`)
+      localStorage.removeItem("yapassist_workspace")
     }
   }
 
-  const handleLogout = () => {
-    router.push("/")
-  }
+  
 
   const completedCount = tasks.filter((t) => t.completed).length
 
@@ -133,20 +106,17 @@ export default function WorkspacePage() {
     <div className="min-h-screen bg-gradient-to-br from-background to-muted p-4">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-foreground">YapSweep</h1>
-            <p className="text-sm text-muted-foreground">@{xHandle}</p>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-foreground">YapAssists</h1>
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={handleClearAll}>
+                Clear All
+              </Button>
+              
+            </div>
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={handleClearAll}>
-              Clear All
-            </Button>
-            <Button variant="ghost" onClick={handleLogout}>
-              Logout
-            </Button>
-          </div>
-        </div>
 
         <div className="grid md:grid-cols-3 gap-6">
           {/* Left Column - Inputs */}
@@ -156,14 +126,21 @@ export default function WorkspacePage() {
                 Please give time on each engagement to avoid suspension from X..
               </CardContent>
             </Card>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="flex flex-col gap-2">
               <Button onClick={() => router.push("/retweet")} variant="outline" className="w-full" size="sm">
                 Do Retweet Only Tasks Here
               </Button>
               <Button onClick={() => router.push("/like")} variant="outline" className="w-full" size="sm">
                 Do Like Only Tasks Here
               </Button>
+              <Button onClick={() => router.push("/follow")} variant="outline" className="w-full" size="sm">
+                Follow only tasks
+              </Button>
             </div>
+            <Button onClick={() => setTutorialOpen(true)} variant="outline" className="w-full" size="sm">
+              Watch Tutorial
+            </Button>
+        
             <CommentInput onAddMany={handleAddComments} comments={comments} />
             <LinkInput onAdd={handleAddUrls} onGenerate={handleGenerateTasks} urlCount={urls.length} />
           </div>
@@ -236,6 +213,27 @@ export default function WorkspacePage() {
               >
                 Follow Dev
               </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={tutorialOpen} onOpenChange={setTutorialOpen}>
+          <DialogContent>
+          <DialogHeader>
+            <DialogTitle>How to use YapSweep</DialogTitle>
+            <DialogDescription>Quick walkthrough video</DialogDescription>
+          </DialogHeader>
+          <p className="text-xs text-muted-foreground">Please nlarge the video to view it clearer</p>
+          <div className="aspect-video w-full">
+            <iframe
+              className="w-full h-full rounded"
+              src="https://www.youtube.com/embed/hiFhJyXSmEo"
+              title="YapSweep Tutorial"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+            <div className="flex gap-2 pt-2">
+              <Button className="w-full" variant="outline" onClick={() => setTutorialOpen(false)}>Close</Button>
             </div>
           </DialogContent>
         </Dialog>

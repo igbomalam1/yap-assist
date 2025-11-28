@@ -1,53 +1,28 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import { useAuth } from "@/lib/auth-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogClose } from "@/components/ui/dialog"
 
 export default function LandingPage() {
   const router = useRouter()
-  const { login, userId } = useAuth()
   const [xHandle, setXHandle] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
-  const [verifyOpen, setVerifyOpen] = useState(false)
-  const [keyInput, setKeyInput] = useState("")
-  const [verifyError, setVerifyError] = useState("")
-  const [verifyLoading, setVerifyLoading] = useState(false)
+  const [tutorialOpen, setTutorialOpen] = useState(true)
 
-  if (userId) {
-    router.push("/workspace")
-    return null
-  }
+  useEffect(() => {
+    const dismissed = localStorage.getItem("yapsweep_tutorial_dismissed") === "true"
+    if (dismissed) setTutorialOpen(false)
+  }, [])
+
+  
 
   const handleGetStarted = async () => {
-    if (!xHandle.trim()) {
-      setError("Please enter your X handle")
-      return
-    }
-
-    setLoading(true)
-    setError("")
-
-    try {
-      const response = await fetch("/api/users", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ xHandle: xHandle.trim() }),
-      })
-
-      if (!response.ok) throw new Error("Failed to create user")
-
-      setVerifyOpen(true)
-    } catch (err) {
-      setError("Failed to get started. Please try again.")
-    } finally {
-      setLoading(false)
-    }
+    router.push("/workspace")
   }
 
   const handleVerify = async () => {
@@ -58,7 +33,7 @@ export default function LandingPage() {
     setVerifyLoading(true)
     setVerifyError("")
     try {
-      const res = await fetch("/api/auth/verify", {
+      const res = await fetch("/auth/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ xHandle: xHandle.trim(), accessKey: keyInput.trim() }),
@@ -87,17 +62,7 @@ export default function LandingPage() {
             <CardDescription className="text-base">Automate your X engagement at scale</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">Your X Handle</label>
-              <Input
-                placeholder="@yourhandle"
-                value={xHandle}
-                onChange={(e) => setXHandle(e.target.value)}
-                onKeyPress={(e) => e.key === "Enter" && handleGetStarted()}
-                disabled={loading}
-                className="h-10"
-              />
-            </div>
+            
 
             {error && (
               <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-md text-sm text-destructive">
@@ -113,6 +78,10 @@ export default function LandingPage() {
               <a href="https://x.com/igbomalam" target="_blank" rel="noreferrer noopener" className="underline">
                 developed by DevI
               </a>
+              <span className="mx-2">·</span>
+              <Button variant="link" className="p-0 h-auto" onClick={() => setTutorialOpen(true)}>
+                Watch Tutorial
+              </Button>
             </div>
 
             <div className="pt-4 space-y-3 border-t border-border">
@@ -135,40 +104,35 @@ export default function LandingPage() {
           </CardContent>
         </Card>
       </div>
-      <Dialog open={verifyOpen} onOpenChange={setVerifyOpen}>
+      
+      <Dialog open={tutorialOpen} onOpenChange={(o) => setTutorialOpen(o)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Enter Your Key</DialogTitle>
-            <DialogDescription>Verify your key for @{xHandle.trim()}</DialogDescription>
+            <DialogTitle>How to use YapSweep</DialogTitle>
+            <DialogDescription>Quick walkthrough video</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
-            <Input
-              placeholder="8-character key"
-              value={keyInput}
-              onChange={(e) => {
-                setKeyInput(e.target.value)
-                setVerifyError("")
-              }}
+          <p className="text-xs text-muted-foreground">Please nlarge the video to view it clearer</p>
+          <div className="aspect-video w-full">
+            <iframe
+              className="w-full h-full rounded"
+              src="https://www.youtube.com/embed/hiFhJyXSmEo"
+              title="YapSweep Tutorial"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
             />
-            {verifyError && (
-              <div className="p-2 bg-destructive/10 border border-destructive/20 rounded text-xs text-destructive">
-                {verifyError}
-              </div>
-            )}
-            <Button onClick={handleVerify} disabled={verifyLoading} className="w-full">
-              {verifyLoading ? "Verifying..." : "Verify"}
+          </div>
+          <div className="flex gap-2 pt-2">
+            <Button className="w-full" variant="outline" onClick={() => setTutorialOpen(false)}>Close</Button>
+            <Button
+              className="w-full"
+              variant="ghost"
+              onClick={() => {
+                localStorage.setItem("yapsweep_tutorial_dismissed", "true")
+                setTutorialOpen(false)
+              }}
+            >
+              Don't show again
             </Button>
-            <div className="p-3 bg-amber-100 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded text-xs">
-              <div className="mb-2">Cannot find your key?</div>
-              <a
-                href={`https://wa.me/2349042714164?text=${encodeURIComponent(`Hey DevI, I'm ready to pay $0.5 or 500 naira for my YapSweep Key`)}`}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="underline"
-              >
-                WhatsApp
-              </a>
-            </div>
           </div>
         </DialogContent>
       </Dialog>

@@ -12,9 +12,10 @@ interface TaskCardProps {
   index: number
   isCompleted: boolean
   onComment: (index: number) => void
+  disabled?: boolean
 }
 
-export function TaskCard({ url, comment, index, isCompleted, onComment }: TaskCardProps) {
+export function TaskCard({ url, comment, index, isCompleted, onComment, disabled }: TaskCardProps) {
   const [isHovered, setIsHovered] = useState(false)
   const normalizedUrl = normalizeTwitterUrl(url)
   const { toast } = useToast()
@@ -51,7 +52,7 @@ export function TaskCard({ url, comment, index, isCompleted, onComment }: TaskCa
 
         <Button
           onClick={handleComment}
-          disabled={isCompleted}
+          disabled={isCompleted || !!disabled}
           variant={isCompleted ? "secondary" : "default"}
           size="sm"
           className="w-full"
