@@ -23,7 +23,9 @@ export function LinkTaskCard({ url, type, onCompleted, onAction, disabled, index
   const handleAction = () => {
     if (disabled || completed) return
     let intentUrl = ""
-    if (type === "retweet" || type === "like") {
+    if (normalizedUrl.includes("/intent/")) {
+      intentUrl = normalizedUrl
+    } else if (type === "retweet" || type === "like") {
       const tweetId = normalizedUrl.split("/").pop()
       intentUrl =
         type === "retweet"

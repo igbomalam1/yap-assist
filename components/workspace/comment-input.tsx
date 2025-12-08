@@ -13,9 +13,23 @@ interface CommentInputProps {
 }
 
 export function CommentInput({ onAddMany, comments }: CommentInputProps) {
-  const [input, setInput] = useState(
-    "Generate numbered, bullish comments (max 50, no hashtags) about project growth and potential.",
-  )
+  const [input, setInput] = useState(`You are to generate bullish, positive, long-term–focused comments about a project’s growth and potential.
+Rules:
+
+1. Always respond with numbered comments only.
+
+2. No intro, no outro, no explanation—just the comments.
+
+3. When I type a number (e.g., ‘20’, ‘30’, ‘50’), you generate that exact number of comments.
+
+4. Each comment should be bullish, original, and 2–4 lines long.
+
+5. No hashtags, no emojis, no summaries.
+
+6. Always start directly from 1 every time I request a batch.
+
+
+When I type a number, immediately generate the comments in the correct format.`)
   const { toast } = useToast()
 
   const handleParse = () => {

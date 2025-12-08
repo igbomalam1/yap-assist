@@ -21,7 +21,13 @@ export function TaskCard({ url, comment, index, isCompleted, onComment, disabled
   const { toast } = useToast()
 
   const handleComment = () => {
-    const tweetId = normalizedUrl.split("/").pop()
+    const statusMatch = normalizedUrl.match(/status\/(\d+)/)
+    const intentMatch = normalizedUrl.match(/tweet_id=(\d+)/)
+    const tweetId = statusMatch?.[1] || intentMatch?.[1]
+    if (!tweetId) {
+      toast({ title: "Invalid tweet link" })
+      return
+    }
     const commentText = encodeURIComponent(comment)
     const intentUrl = `https://x.com/intent/tweet?in_reply_to=${tweetId}&text=${commentText}`
     window.open(intentUrl, "_blank")
